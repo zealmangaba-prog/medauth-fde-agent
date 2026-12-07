@@ -20,6 +20,7 @@ from app.database import (
     query_medical_aid_benefit,
     query_patient_intake,
 )
+from app.rag import search_scheme_guide
 
 ActorRole = Literal["receptionist", "clinician"]
 
@@ -160,8 +161,41 @@ def escalate_clinical_risk(
     }
 
 
+
+
+def search_scheme_benefit_guide(
+    query: str,
+    scheme_name: str | None = None,
+    *,
+    actor_role: ActorRole = "receptionist",
+    db_path: str = DEFAULT_DB_PATH,
+    **_: Any,
+) -> dict[str, Any]:
+    """
+    Search indexed South African medical scheme benefit guides (e.g., GEMS, Discovery Health)
+    for plan limits, co-payments, PMB rules, and dental/specialist cover with page citations.
+    """
+    result = search_scheme_guide(
+        query=query,
+        db_path=db_path,
+        scheme_name=scheme_name,
+        top_k=4,
+    )
+    status = result.get("status", "insufficient_evidence")
+    insert_audit_log(
+        actor_role=actor_role,
+        action="search_scheme_benefit_guide",
+        target_id=scheme_name or "ALL_SCHEMES",
+        status=status,
+        details=f'RAG query="{query[:80]}" citations={result.get("citations", [])}',
+        db_path=db_path,
+    )
+    return result
+
+
 # Registry mapping tool names to callables for the agent execution loop
 TOOL_REGISTRY = {
+    "search_scheme_benefit_guide": search_scheme_benefit_guide,
     "verify_medical_aid_benefit": verify_medical_aid_benefit,
     "get_patient_intake_status": get_patient_intake_status,
     "escalate_clinical_risk": escalate_clinical_risk,
