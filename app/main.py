@@ -15,11 +15,13 @@ from typing import Any
 import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.agent import run_agent
 from app.database import DEFAULT_DB_PATH, init_db, insert_audit_log
 from app.tools import ActorRole
+from app.ui import CHAT_HTML
 
 load_dotenv()
 
@@ -143,6 +145,41 @@ def query_agent(
 
     return QueryResponse(
         role=role,
+        provider=result.provider,
+        answer=result.answer,
+        guardrail_triggered=result.guardrail_triggered,
+        tool_calls=[ToolCallTrace(**tc) for tc in result.tool_calls],
+    )
+
+class DemoChatRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=2000)
+    role: ActorRole = Field(default="receptionist")
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def chat_ui() -> HTMLResponse:
+    """Serve the interactive clinical chat interface."""
+    return HTMLResponse(content=CHAT_HTML)
+
+
+@app.post("/v1/demo/chat", response_model=QueryResponse, include_in_schema=False)
+def demo_chat(payload: DemoChatRequest) -> QueryResponse:
+    """Public sandbox endpoint backing the web chat UI."""
+    try:
+        result = run_agent(
+            user_query=payload.query,
+            actor_role=payload.role,
+            db_path=DEFAULT_DB_PATH,
+            provider=None,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+
+    return QueryResponse(
+        role=payload.role,
         provider=result.provider,
         answer=result.answer,
         guardrail_triggered=result.guardrail_triggered,
