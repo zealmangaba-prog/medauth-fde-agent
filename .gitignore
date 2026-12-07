@@ -5,3 +5,4 @@ __pycache__/
 .env
 *.db
 .DS_Store
+data/guides/GEMS Member guide 2025.pdf

@@ -41,6 +41,17 @@ def _load_api_key_roles() -> dict[str, ActorRole]:
 async def lifespan(_: FastAPI):
     """Initialize and seed SQLite tables on application startup."""
     init_db(DEFAULT_DB_PATH, seed=True)
+
+    from pathlib import Path as _Path
+    from app.rag import init_rag_tables as _init_rag, ingest_benefit_guide_pdf as _ingest_pdf
+    _db = globals().get("DB_PATH") or globals().get("DEFAULT_DB_PATH", "medauth.db")
+    _init_rag(_db)
+    _guides = _Path("data/guides")
+    if _guides.exists():
+        for _pdf in sorted(_guides.glob("*.pdf")):
+            _scheme = "Discovery Health" if "discovery" in _pdf.name.lower() else "GEMS"
+            _ingest_pdf(_pdf, scheme_name=_scheme, db_path=_db)
+
     yield
 
 
