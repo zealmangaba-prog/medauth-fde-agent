@@ -217,7 +217,24 @@ def _run_gemini_loop(
     recorded_calls: list[dict[str, Any]] = []
 
     for _ in range(max_turns):
-        response = client.models.generate_content(model=model_name, contents=contents, config=config)
+        import time
+        from google.genai import errors as genai_errors
+
+        candidate_models = list(dict.fromkeys([model_name, "gemini-3.6-flash", "gemini-3.5-flash-lite"]))
+        response = None
+        last_err = None
+        for idx, candidate in enumerate(candidate_models):
+            try:
+                response = client.models.generate_content(model=candidate, contents=contents, config=config)
+                break
+            except genai_errors.APIError as exc:
+                last_err = exc
+                if getattr(exc, "code", None) in (429, 500, 502, 503, 504) and idx < len(candidate_models) - 1:
+                    time.sleep(0.8 * (idx + 1))
+                    continue
+                raise
+        if response is None and last_err is not None:
+            raise last_err
         candidate_content = response.candidates[0].content
         contents.append(candidate_content)
 
