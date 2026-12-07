@@ -46,8 +46,11 @@ async def lifespan(_: FastAPI):
     from app.rag import init_rag_tables as _init_rag, ingest_benefit_guide_pdf as _ingest_pdf
     _db = globals().get("DB_PATH") or globals().get("DEFAULT_DB_PATH", "medauth.db")
     _init_rag(_db)
+    import sqlite3 as _sqlite3
+    with _sqlite3.connect(_db) as _c:
+        _existing = _c.execute("SELECT COUNT(*) FROM scheme_guide_chunks;").fetchone()[0]
     _guides = _Path("data/guides")
-    if _guides.exists():
+    if _existing == 0 and _guides.exists():
         for _pdf in sorted(_guides.glob("*.pdf")):
             _scheme = "Discovery Health" if "discovery" in _pdf.name.lower() else "GEMS"
             _ingest_pdf(_pdf, scheme_name=_scheme, db_path=_db)
