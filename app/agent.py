@@ -27,18 +27,34 @@ Rules:
 1. Always use the provided tools to look up medical aid benefits or patient intake records. Never guess or fabricate member funds, coverage status, or patient details.
 2. Respect role-based access control: only set `include_clinical_notes=True` if the user explicitly asks for clinical notes AND is authorized. If a tool returns RBAC_FORBIDDEN, explain clearly that clinical notes require clinician authorization.
 3. Never provide medical diagnoses or clinical treatment advice.
-4. Keep responses concise, structured, and factual."""
+4. For general medical scheme policy, benefit limit, dental, PMB, or co-payment questions (when no member ID is given), ALWAYS call `search_scheme_benefit_guide` first and cite the returned PDF source file and page numbers (e.g., [GEMS Guide, p. 12]). If `status == 'insufficient_evidence'`, state clearly that the guide does not specify that benefit rather than guessing.
+5. Keep responses concise, structured, and factual."""
 
 TOOL_SCHEMAS = [
     {
         "type": "function",
         "function": {
-            "name": "verify_medical_aid_benefit",
-            "description": "Verify medical aid coverage status, plan option, available funds in ZAR, and pre-authorization requirement by member ID.",
+            "name": "search_scheme_benefit_guide",
+            "description": "Search indexed South African medical scheme benefit guides (GEMS, Discovery Health) for plan rules, co-payments, dental/hospital limits, and PMB cover with exact page citations. Use this whenever asked general policy or benefit questions without a specific member ID.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "member_id": {"type": "string", "description": "Medical aid member ID, e.g. GEMS-1042"},
+                    "query": {"type": "string", "description": "Search keywords or policy question, e.g. dental benefit limit co-payment"},
+                    "scheme_name": {"type": "string", "description": "Optional scheme filter, e.g. GEMS or Discovery Health"},
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "verify_medical_aid_benefit",
+            "description": "Verify an individual member's active coverage and available funds ONLY when the user explicitly provides a member ID in their message. Never invent or guess a member ID.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "member_id": {"type": "string", "description": "Exact member ID supplied by the user (never invent one)"},
                     "scheme_name": {"type": "string", "description": "Optional scheme name, e.g. GEMS or Discovery Health"},
                 },
                 "required": ["member_id"],
