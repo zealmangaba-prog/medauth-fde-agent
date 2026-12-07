@@ -2,10 +2,12 @@
 
 ## Live Production Demo
 
-[![Live API Docs](https://img.shields.io/badge/Live_Demo-Swagger_UI-brightgreen?logo=fastapi)](https://medauth-fde-agent.onrender.com/docs)
+[![Live Web Chat Demo](https://img.shields.io/badge/Live_Demo-Clinical_Web_Chat-0f766e?logo=fastapi)](https://medauth-fde-agent.onrender.com)
+[![Swagger API Docs](https://img.shields.io/badge/API_Docs-Swagger_UI-blue?logo=swagger)](https://medauth-fde-agent.onrender.com/docs)
 [![Docker](https://img.shields.io/badge/Docker-Pre--Indexed_SQLite_FTS5-2496ED?logo=docker&logoColor=white)](https://github.com/zealmangaba-prog/medauth-fde-agent)
 
-* **Interactive API Docs:** [https://medauth-fde-agent.onrender.com/docs](https://medauth-fde-agent.onrender.com/docs) *(Note: Render free-tier instances spin down after inactivity; allow ~30–50s for initial cold-start wake-up).*
+* **Interactive Web Chat UI:** [https://medauth-fde-agent.onrender.com](https://medauth-fde-agent.onrender.com) *(One-click Receptionist vs. Clinician role switcher & audit traces)*
+* **Developer API Docs:** [https://medauth-fde-agent.onrender.com/docs](https://medauth-fde-agent.onrender.com/docs) *(Note: Render free-tier instances spin down after inactivity; allow ~30–50s for initial cold-start wake-up).*
 * **Key Capabilities Verified in Production:**
   * **Cited Medical Scheme RAG (`SQLite FTS5`):** Retrieves South African scheme rules (GEMS & Discovery Health 2026 benefit guides) with mandatory source-file and page-number citations.
   * **Defense-in-Depth RBAC & POPIA Guardrails:** Enforces `receptionist` vs. `clinician` role boundaries at the Python tool-execution layer, redacts PII, and logs immutable audit trails.
