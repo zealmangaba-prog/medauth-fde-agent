@@ -60,7 +60,15 @@ def ingest_benefit_guide_pdf(
         conn.execute("INSERT INTO scheme_guide_fts(scheme_guide_fts) VALUES('rebuild');")
 
         for page_idx, page in enumerate(reader.pages, start=1):
-            raw_text = re.sub(r"\s+", " ", (page.extract_text() or "")).strip()
+            try:
+                extracted = page.extract_text() or ""
+            except RecursionError:
+                # Fallback for PDFs with deeply nested XObject/form streams
+                raw_bytes = page.get_contents().get_data() if page.get_contents() else b""
+                extracted = " ".join(re.findall(rb"\(([^()]{2,})\)", raw_bytes)).decode("latin-1", errors="ignore")
+            except Exception:
+                extracted = ""
+            raw_text = re.sub(r"\s+", " ", extracted).strip()
             if not raw_text:
                 continue
 
@@ -96,6 +104,14 @@ def search_scheme_guide(
 ) -> dict[str, Any]:
     """Retrieve top-k BM25-ranked passages with mandatory page citations."""
     init_rag_tables(db_path)
+    with sqlite3.connect(db_path) as _conn:
+        _count = _conn.execute("SELECT COUNT(*) FROM scheme_guide_chunks;").fetchone()[0]
+    if _count == 0:
+        _guides_dir = Path(__file__).resolve().parent.parent / "data" / "guides"
+        if _guides_dir.exists():
+            for _pdf in sorted(_guides_dir.glob("*.pdf")):
+                _scheme = "Discovery Health" if "discovery" in _pdf.name.lower() else "GEMS"
+                ingest_benefit_guide_pdf(_pdf, scheme_name=_scheme, db_path=db_path)
     tokens = re.findall(r"[A-Za-z0-9\-]+", query)
     if not tokens:
         return {"status": "insufficient_evidence", "citations": [], "passages": []}
